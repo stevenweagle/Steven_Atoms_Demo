@@ -135,7 +135,7 @@ Browser (React SPA)
                             ├─ billing.mjs     data/billing.json
                             ├─ generate.mjs    模板路由
                             └─ build-jobs.mjs  按 created_at 推进 building→ready
-  → 公网  Netlify /api/* → functions/api.js → blob-repo.mjs
+  → 公网  Netlify /api/* → functions/api.mjs → blob-repo.mjs
                             Blobs 店名 steven-atoms（projects / workspaces / billing）
 ```
 
@@ -154,7 +154,7 @@ Steven_Atoms_Demo/
 ├── templates/           # 可运行 HTML 模板（蛇、记账、外贸站…）
 ├── public/              # Logo、圣诞离线素材、本地字体
 ├── data/defaults/       # 进 Git 的空数据。本地 data/*.json 由它复制，不进 Git
-├── netlify/functions/   # api.js 承接全部 /api/*
+├── netlify/functions/   # api.mjs 承接全部 /api/*
 ├── netlify.toml
 └── README.md            # 本文件（交卷说明以这里为准）
 ```

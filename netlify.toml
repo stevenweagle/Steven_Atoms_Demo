@@ -7,6 +7,8 @@
   NODE_VERSION = "22"
 
 [functions]
+  # Entry is netlify/functions/api.mjs. The .mjs suffix forces an ESM bundle
+  # so import.meta.url survives esbuild. A .js entry was emitted as CJS.
   node_bundler = "esbuild"
   # Keep the Blobs client external so it can see the Netlify runtime.
   external_node_modules = ["@netlify/blobs"]

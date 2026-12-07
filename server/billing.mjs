@@ -1,9 +1,9 @@
 import fs from 'node:fs'
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { createId, ensureDataFile, listWorkspaces, getProject, saveProject } from './store.mjs'
+import { moduleDir } from './module-dir.mjs'
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url))
+const __dirname = moduleDir(import.meta.url)
 const dataDir = path.resolve(__dirname, '../data')
 const billingFile = path.join(dataDir, 'billing.json')
 
