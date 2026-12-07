@@ -135,7 +135,7 @@ Browser (React SPA)
                             ├─ billing.mjs     data/billing.json
                             ├─ generate.mjs    模板路由
                             └─ build-jobs.mjs  按 created_at 推进 building→ready
-  → 公网  Netlify /api/* → functions/api.mjs → blob-repo.mjs
+  → 公网  Netlify /api/* → functions/api.mjs（Functions 2.0）→ blob-repo.mjs / Blobs
                             Blobs 店名 steven-atoms（projects / workspaces / billing）
 ```
 

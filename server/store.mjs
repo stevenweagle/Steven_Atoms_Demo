@@ -1,10 +1,10 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { randomUUID } from 'node:crypto'
-import { moduleDir } from './module-dir.mjs'
 
-const __dirname = moduleDir(import.meta.url)
-const dataDir = path.resolve(__dirname, '../data')
+// Local board only. Online path uses Blobs and never reads these files.
+// Resolve from process.cwd() so the Netlify bundle does not need module URLs.
+const dataDir = path.resolve(process.cwd(), 'data')
 const defaultsDir = path.join(dataDir, 'defaults')
 const projectsFile = path.join(dataDir, 'projects.json')
 const workspacesFile = path.join(dataDir, 'workspaces.json')

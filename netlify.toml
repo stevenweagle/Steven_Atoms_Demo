@@ -7,10 +7,9 @@
   NODE_VERSION = "22"
 
 [functions]
-  # Entry is netlify/functions/api.mjs. The .mjs suffix forces an ESM bundle
-  # so import.meta.url survives esbuild. A .js entry was emitted as CJS.
+  # api.mjs uses Functions 2.0 (export default). Keep Blobs external so the
+  # runtime can inject credentials. Templates ship with the function zip.
   node_bundler = "esbuild"
-  # Keep the Blobs client external so it can see the Netlify runtime.
   external_node_modules = ["@netlify/blobs"]
   included_files = ["templates/**"]
 
@@ -20,12 +19,8 @@
   port = 8888
   framework = "#custom"
 
-# One function serves every /api route. Original path stays on the request.
-[[redirects]]
-  from = "/api/*"
-  to = "/.netlify/functions/api/:splat"
-  status = 200
-  force = true
+# /api/* is owned by netlify/functions/api.mjs via export const config.path.
+# Do not add a /api redirect here — it fights Functions 2.0 routing and Blobs.
 
 [[redirects]]
   from = "/*"

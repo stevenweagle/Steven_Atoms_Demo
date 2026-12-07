@@ -11,7 +11,9 @@ import { quoteGenerateCredits, quoteIterateCredits } from './billing.mjs'
 
 function store() {
   assertStorage('online')
-  return getStore({ name: 'steven-atoms', consistency: 'strong' })
+  // Default store mode. Avoid strong-consistency options: they need extra
+  // edge URLs that are not always present in the function runtime context.
+  return getStore('steven-atoms')
 }
 
 async function readJson(key, fallback) {

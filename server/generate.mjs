@@ -1,8 +1,5 @@
 import fs from 'node:fs'
 import path from 'node:path'
-import { moduleDir } from './module-dir.mjs'
-
-const __dirname = moduleDir(import.meta.url)
 
 function hasSnake(dir) {
   try {
@@ -13,13 +10,9 @@ function hasSnake(dir) {
 }
 
 function templatesDir() {
-  const roots = [
-    process.env.LAMBDA_TASK_ROOT,
-    process.cwd(),
-    __dirname,
-    path.resolve(__dirname, '..'),
-    path.resolve(__dirname, '../..'),
-  ].filter(Boolean)
+  // Resolve from Lambda root / cwd only. Do not derive paths from module URL:
+  // Netlify may emit CJS and then that URL is empty at runtime.
+  const roots = [process.env.LAMBDA_TASK_ROOT, process.cwd()].filter(Boolean)
   const candidates = []
   for (const root of roots) {
     candidates.push(path.resolve(root, 'templates'))
