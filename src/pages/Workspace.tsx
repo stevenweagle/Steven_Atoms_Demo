@@ -129,7 +129,12 @@ export function Workspace() {
     [active?.template_id, t],
   )
 
-  const activeBuilding = (active?.status || 'ready') === 'building'
+  const previewReady = Boolean(
+    active?.html && !String(active.html).includes('Agents are building'),
+  )
+  // Online Blobs can lag: stages may finish while status is still "building".
+  // Allow iterate once the real app HTML is in the preview.
+  const activeBuilding = (active?.status || 'ready') === 'building' && !previewReady
   const generateBusy = submitting
   const generateLocked = settings.credits < 6
   const iterateLocked = settings.credits < 2
@@ -401,13 +406,37 @@ export function Workspace() {
         setChat((prev) => [...prev, { role: 'assistant', text: t('iter.unsupported') }])
         return
       }
+      const localStamp = new Date().toISOString()
+      // Optimistic preview update — iframe remounts via key; don't wait on Blobs.
+      setProjects((prev) =>
+        prev.map((p) =>
+          p.id === active.id
+            ? {
+                ...p,
+                html: result.html,
+                template_id: p.template_id || active.template_id,
+                status: 'ready',
+                progress: 100,
+                updated_at: localStamp,
+              }
+            : p,
+        ),
+      )
       const { project, charge } = await api.updateProject(active.id, {
         html: result.html,
         charge: 'iterate',
         instruction: text,
       })
-      setProjects((prev) => prev.map((p) => (p.id === project.id ? project : p)))
-      setActiveId(project.id)
+      const merged = {
+        ...project,
+        html: result.html,
+        template_id: project.template_id || active.template_id,
+        status: 'ready' as const,
+        progress: 100,
+        updated_at: project.updated_at || localStamp,
+      }
+      setProjects((prev) => prev.map((p) => (p.id === merged.id ? merged : p)))
+      setActiveId(merged.id)
       const spent = Math.max(0, Number(charge?.credits) || 2)
       setChat((prev) => [
         ...prev,
@@ -954,7 +983,13 @@ export function Workspace() {
                   </span>
                 </div>
                 {active?.html ? (
-                  <iframe className="preview-frame" title={active.title} sandbox="allow-scripts" srcDoc={active.html} />
+                  <iframe
+                    key={`${active.id}:${active.updated_at}:${active.html.length}:${active.html.includes('#1faa6c') ? 'g' : 'b'}`}
+                    className="preview-frame"
+                    title={active.title}
+                    sandbox="allow-scripts"
+                    srcDoc={active.html}
+                  />
                 ) : (
                   <div className="preview-empty" style={{ whiteSpace: 'pre-line' }}>
                     {t('studio.empty')}

@@ -1,737 +1,368 @@
-import {
-  createContext,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-  type ReactNode,
-} from 'react'
-import { loadSettings, saveSettings } from './settingsStore'
+/** Mock iterate: preset phrases per template. Open-ended text is declined. */
 
-export type Locale = 'zh-CN' | 'en'
-
-type Dict = Record<string, string>
-
-const zh: Dict = {
-  'brand.homeAria': 'Steven Atoms Demo 首页',
-  'topbar.manageKey': 'API Key',
-  'topbar.configKey': 'API Key',
-  'topbar.noLogin': '免登录',
-  'topbar.noLoginAlert': '免登录演示：无需注册。直接进入工作台，默认 Mock 可演示。',
-  'topbar.playSnake': '玩贪吃蛇',
-  'topbar.home': '回首页',
-  'topbar.lang': '中文',
-  'topbar.langSwitch': 'EN',
-  'topbar.badgeXmas': '圣诞',
-  'topbar.badgeClassic': '经典',
-  'topbar.themeXmas': '🎄 圣诞',
-  'topbar.themeClassic': '🌑 经典',
-
-  'landing.kicker': 'Steven Atoms Demo · 免登录 · 默认 Mock 可演示',
-  'landing.title1': '把一个想法',
-  'landing.title2': '变成可运行的预览',
-  'landing.composerHint': '按回车或点击生成 · 默认 Mock，不必先配 API Key',
-  'landing.composerPlaceholder': '例如：做一个可以键盘控制的贪吃蛇小游戏',
-  'landing.start': '开始生成',
-  'landing.openSnake': '一键打开贪吃蛇',
-  'landing.openDashboard': '进入工作台',
-  'landing.galleryTitle': '全部 {n} 个可玩模板',
-  'landing.gallerySub':
-    '主页一次看全：贪吃蛇、记账本、外贸独立站、PPT、房贷计算器、个人主页。点卡片直接生成。',
-
-  'gallery.defaultTitle': '模板库',
-  'gallery.defaultSub': '点一张卡片，Agent 流水线会自动跑完并给出可玩预览',
-  'gallery.featured': '主示例',
-  'gallery.homeTitle': '从模板开始',
-  'gallery.homeSub': '卡片墙便于浏览；视觉与选题保持本 Demo 自有风格。',
-  'gallery.resourcesTitle': '资源 / 模板',
-  'gallery.resourcesSub': '全部可点生成 · 贪吃蛇置顶为主示例',
-
-  'nav.home': '首页',
-  'nav.studio': '生成台',
-  'nav.projects': '项目',
-  'nav.resources': '资源',
-  'nav.skills': 'Skills',
-  'nav.schedules': '定时任务',
-  'nav.billing': '账单 / 会员',
-  'nav.settings': '设置',
-  'nav.profile': '个人中心',
-  'nav.collapse': '折叠侧栏',
-  'nav.expand': '展开侧栏',
-  'side.workspace': '工作区',
-  'side.building': '构建中',
-  'side.buildingEmpty': '当前没有构建任务',
-  'side.buildingPct': '{pct}%',
-  'side.buildingDone': '已完成',
-  'side.buildingFail': '构建失败',
-  'ws.create': '新建工作区',
-  'ws.placeholder': '例如：外贸',
-  'ws.hint': '切换后只看这个工作区里的项目',
-  'ws.defaultName': 'Steven 的工作区',
-  'ws.suffix': ' 的工作区',
-  'ws.delete': '删除',
-  'ws.deleteConfirm': '确认删除工作区「{name}」？该工作区下的全部项目也会一并删除，且不可恢复。',
-  'ws.deleteBlocked': '默认工作区不能删除',
-  'ws.duplicate': '同名工作区已存在',
-
-  'home.greet': '你想创造什么，{name}？',
-  'home.sub':
-    '点模板直接开跑，或去「生成台」自由输入。主示例是贪吃蛇——方向键就能玩。API Key 可选；不配也能完整演示。',
-  'home.genSnake': '立即生成贪吃蛇',
-  'home.openStudio': '打开生成台',
-  'home.optionalKey': '可选：配置 API Key',
-
-  'studio.placeholder': '描述一个想法，例如：做一个可以键盘控制的贪吃蛇小游戏',
-  'studio.generate': '生成',
-  'studio.running': '生成中…',
-  'studio.pipeline': 'Agent 流水线',
-  'studio.preview': '实时预览',
-  'studio.waiting': '等待中',
-  'studio.empty': '生成完成后可运行应用会出现在这里。\n优先点「贪吃蛇」——这是主示例，键盘就能玩。',
-  'studio.chatTitle': '对话修改（Mock）',
-  'studio.chatSub': '仅支持预设词；开放式问题会提示不支持。点下方预设词可一键填入。',
-  'studio.chatEmpty': '生成项目后，可在这里迭代修改预览。',
-  'studio.iteratePlaceholder': '输入修改指令，或点上面的预设词',
-  'studio.apply': '应用',
-  'studio.idleWait': '等待需求…',
-  'studio.queue': '排队中…',
-  'studio.understanding': '理解需求中…',
-  'studio.genFail': '生成失败',
-  'studio.generated': '已生成「{title}」。可用下方预设词做 Mock 迭代修改。',
-  'studio.buildingChat': '「{title}」正在构建中，进度会显示在左侧栏。',
-  'studio.loadFail': '无法加载项目列表',
-  'studio.noCredits':
-    'Credits 不足：本次需要 {need}，当前余额 {have}。Free 请升到 Pro / Plus；付费档可在账单页 Mock 充值。',
-  'studio.noCreditsIterate':
-    'Credits 不足：本次迭代需要 {need}，当前余额 {have}。Free 请升到 Pro / Plus；付费档可在账单页 Mock 充值。',
-
-  'projects.title': '我的项目',
-  'projects.sub': '本地持久化，刷新后仍在',
-  'projects.empty': '暂无项目。去首页点「贪吃蛇」生成第一个吧。',
-  'projects.delete': '删除项目',
-  'projects.deleteConfirm': '确认删除项目「{name}」？删除后不可恢复。',
-
-  'skills.title': 'Skills（可插拔能力）',
-  'skills.sub':
-    '类似 Agent 生态里的 Skills：不是再接一个大模型，而是给流水线挂上可复用步骤（SEO、质检、询盘字段等）。本 Demo 只做开关与说明。',
-
-  'schedules.title': '定时任务',
-  'schedules.sub': 'Mock 列表示意工作台信息架构，本 Demo 不跑真实定时任务。',
-  'schedules.hTask': '任务',
-  'schedules.hFreq': '频率',
-  'schedules.hStatus': '状态',
-  'schedules.r1t': '夜间回归冒烟集',
-  'schedules.r1f': '每天 02:00',
-  'schedules.r1s': '已暂停',
-  'schedules.r2t': '外贸询盘摘要',
-  'schedules.r2f': '每小时',
-  'schedules.r2s': '仅演示',
-  'schedules.r3t': 'Credits 用量报告',
-  'schedules.r3f': '每周一',
-  'schedules.r3s': '仅演示',
-
-  'billing.title': 'Credits 与会员',
-  'billing.sub': '当前余额 {credits} Credits · 方案 {plan}',
-  'billing.promo':
-    'Demo 不真扣款：Free 用完请升 Pro / Plus（一键到账月度 Credits）。仅 Pro / Plus 支持 Mock 充值加点。',
-  'billing.current': '当前方案',
-  'billing.switch': '切换到此方案',
-  'billing.upgrade': '升到此档（Mock 免费）',
-  'billing.upgradeGrant': '升档成功：{plan} · +{n} Credits 已到账（Mock）',
-  'billing.downgrade': '降到此档（余额保留）',
-  'billing.lowBanner': '余额偏低。可升到更高档，或使用下方 Mock 充值。',
-  'billing.lowBannerFree':
-    'Free 额度不足。请升到 Pro（+2,000）或 Plus（+8,000）；Free 不支持单独充值。',
-  'billing.topup': 'Mock 充值（Pro / Plus）：',
-  'billing.topupLocked': 'Free 不支持充值，请先升到 Pro 或 Plus。',
-  'billing.topupNeedPaid': '仅 Pro / Plus 可充值，请先升档。',
-  'billing.topupOk': '已 Mock 充值 +{n} Credits',
-  'billing.usageTitle': '消费明细',
-  'billing.usageSub':
-    '按工作区 / 项目记账。生成：6 + 模板权重 + 提示词长度（上限 16）；迭代：2 + 指令长度（上限 6）。',
-  'billing.hWhen': '时间',
-  'billing.hWorkspace': '工作区',
-  'billing.hProject': '项目',
-  'billing.hAction': '动作',
-  'billing.hCredits': 'Credits',
-  'billing.empty': '暂无消费记录。生成或迭代后会出现在这里。',
-  'billing.action.generate': '生成',
-  'billing.action.iterate': '迭代修改',
-  'billing.action.topup': '充值',
-  'billing.action.plan': '套餐到账',
-  'billing.filterAll': '全部工作区',
-  'billing.filterActive': '仅当前工作区',
-  'billing.projectCredits': '已用 {n} Credits',
-  'projects.credits': '{n} Credits',
-
-  'settings.title': '设置 · 主题 / API Key / 模型',
-  'settings.sub':
-    'API Key 仅存在浏览器本地，不会进 Git。即便填写，当前生成仍默认 Mock，保证无 Key 可演示；真调用留作扩展。',
-  'settings.theme': '界面主题',
-  'settings.themeXmas': '圣诞主题（推荐）',
-  'settings.themeClassic': '经典深色（Atoms）',
-  'settings.locale': '界面语言',
-  'settings.provider': '服务商',
-  'settings.model': '模型',
-  'settings.apiBase': 'API Base',
-  'settings.apiKey': 'API Key',
-  'settings.enableLlm': '启用真模型通道（Demo 中仅保存开关，生成仍走 Mock）',
-  'settings.keyStatus': '当前 API Key 状态：{status}',
-  'settings.keyNone': '未配置',
-  'settings.resetTitle': '重置数据',
-  'settings.resetHint': '先确认当前是本地还是线上，再清空那一边的项目、额外工作区和账单。',
-  'settings.resetHintLocal':
-    '当前是本地。Reset data 只清空本机 data 目录里的项目、额外工作区和账单，只留默认工作区。主题、语言、套餐和 Credits 仍留在这台浏览器。',
-  'settings.resetHintOnline':
-    '当前是线上。Reset data 只清空这个站点共享的项目、额外工作区和账单，只留默认工作区。其他访客也会看到空列表。主题、语言、套餐和 Credits 仍留在这台浏览器。',
-  'settings.reset': 'Reset data',
-  'settings.resetConfirmLocal':
-    '确认清空本机的项目、额外工作区和账单？线上数据保持原样。主题、语言、套餐和 Credits 不会变。',
-  'settings.resetConfirmOnline':
-    '确认清空线上共享的项目、额外工作区和账单？其他访客也会看到空列表。本机 JSON 保持原样。主题、语言、套餐和 Credits 不会变。',
-  'settings.resetOkLocal': '已重置本机数据。项目、工作区和账单已清空。',
-  'settings.resetOkOnline': '已重置线上数据。项目、工作区和账单已清空。',
-  'settings.resetFail': '重置失败，请稍后再试。',
-
-  'profile.title': '个人中心',
-  'profile.name': '显示名',
-  'profile.plan': '会员',
-  'profile.credits': 'Credits',
-  'profile.note': '免登录 Demo：个人信息不上传服务器，仅本地保存。',
-
-  'modal.title': '可选配置 · API Key',
-  'modal.desc':
-    'API Key 只保存在本机浏览器，不会上传。费用自负。本 Demo 默认 Mock，不配 Key 也能完整演示；勾选启用后才尝试真模型通道（预留）。',
-  'modal.close': '关闭',
-  'modal.apiKey': 'API Key',
-  'modal.apiBase': 'API Base',
-  'modal.model': '模型',
-  'modal.enable': '启用真模型通道（未勾选时一律 Mock，保证可交付）',
-  'modal.cancel': '取消',
-  'modal.save': '保存到本机',
-
-  'chip.dark': '改深色主题',
-  'chip.blue': '主色改蓝',
-  'chip.title': '加大标题',
-  'chip.footer': '加页脚联系',
-  'chip.compact': '更紧凑布局',
-  'iter.unsupported': '只支持当前模板的预设词，开放式问题暂不支持（Mock）。',
-  'iter.snake.slower.label': '蛇变慢',
-  'iter.snake.slower.prompt': '把贪吃蛇速度调慢',
-  'iter.snake.faster.label': '蛇变快',
-  'iter.snake.faster.prompt': '把贪吃蛇速度调快',
-  'iter.snake.bigger.label': '加大棋盘',
-  'iter.snake.bigger.prompt': '把棋盘和格子加大',
-  'iter.snake.green.label': '蛇身变绿',
-  'iter.snake.green.prompt': '把蛇身改成绿色',
-  'iter.ledger.usd.label': '改成美元',
-  'iter.ledger.usd.prompt': '金额改成美元显示',
-  'iter.ledger.sample.label': '加一笔示例',
-  'iter.ledger.sample.prompt': '自动加一笔午餐支出',
-  'iter.ledger.bigsum.label': '放大汇总',
-  'iter.ledger.bigsum.prompt': '把收入支出结余数字放大',
-  'iter.ledger.dark.label': '深色账本',
-  'iter.ledger.dark.prompt': '把记账本改成深色',
-  'iter.trade-shop.whatsapp.label': '加 WhatsApp',
-  'iter.trade-shop.whatsapp.prompt': '增加 WhatsApp 询盘入口',
-  'iter.trade-shop.moq.label': '降低起订量',
-  'iter.trade-shop.moq.prompt': '把起订量改成 50',
-  'iter.trade-shop.extra.label': '加一个 SKU',
-  'iter.trade-shop.extra.prompt': '再加一个产品卡片',
-  'iter.trade-shop.light.label': '浅色店铺',
-  'iter.trade-shop.light.prompt': '把店铺改成浅色',
-  'iter.ppt.qa.label': '加问答页',
-  'iter.ppt.qa.prompt': '末尾加一页 Q&A',
-  'iter.ppt.bigtitle.label': '放大标题',
-  'iter.ppt.bigtitle.prompt': '把封面标题加大',
-  'iter.ppt.light.label': '浅色幻灯',
-  'iter.ppt.light.prompt': '把幻灯片改成浅色',
-  'iter.ppt.thanks.label': '中文致谢',
-  'iter.ppt.thanks.prompt': '末页改成谢谢观看',
-  'iter.mortgage.years20.label': '默认 20 年',
-  'iter.mortgage.years20.prompt': '贷款年限默认改成 20 年',
-  'iter.mortgage.total.label': '显示总还款',
-  'iter.mortgage.total.prompt': '计算结果里加上总还款',
-  'iter.mortgage.rate.label': '利率 2.6%',
-  'iter.mortgage.rate.prompt': '默认年利率改成 2.6%',
-  'iter.mortgage.dark.label': '深色计算器',
-  'iter.mortgage.dark.prompt': '把房贷计算器改成深色',
-  'iter.profile.skill.label': '加 Python',
-  'iter.profile.skill.prompt': '技能里加上 Python',
-  'iter.profile.bigger.label': '放大名字',
-  'iter.profile.bigger.prompt': '把姓名字号加大',
-  'iter.profile.dark.label': '深色主页',
-  'iter.profile.dark.prompt': '把个人主页改成深色',
-  'iter.profile.mail.label': '换成演示邮箱',
-  'iter.profile.mail.prompt': '联系邮箱改成演示地址',
-  'iter.counter.step5.label': '步进 ±5',
-  'iter.counter.step5.prompt': '加减改成每次 5',
-  'iter.counter.title.label': '改标题',
-  'iter.counter.title.prompt': '标题改成互动计数器',
-  'iter.counter.dark.label': '深色',
-  'iter.counter.dark.prompt': '改成深色',
-  'iter.counter.compact.label': '更紧凑',
-  'iter.counter.compact.prompt': '布局更紧凑',
-  'iter.note.snake.slower': '蛇已变慢',
-  'iter.note.snake.faster': '蛇已变快',
-  'iter.note.snake.bigger': '棋盘已加大',
-  'iter.note.snake.green': '蛇身已改绿',
-  'iter.note.ledger.usd': '金额已改成美元',
-  'iter.note.ledger.sample': '已加入一笔示例支出',
-  'iter.note.ledger.bigsum': '汇总数字已放大',
-  'iter.note.ledger.dark': '账本已改深色',
-  'iter.note.trade-shop.whatsapp': '已加 WhatsApp 入口',
-  'iter.note.trade-shop.moq': '起订量已改为 50',
-  'iter.note.trade-shop.extra': '已加一个 SKU',
-  'iter.note.trade-shop.light': '店铺已改浅色',
-  'iter.note.ppt.qa': '已加问答页',
-  'iter.note.ppt.bigtitle': '封面标题已放大',
-  'iter.note.ppt.light': '幻灯片已改浅色',
-  'iter.note.ppt.thanks': '末页已改成中文致谢',
-  'iter.note.mortgage.years20': '默认年限已改为 20 年',
-  'iter.note.mortgage.total': '结果将显示总还款',
-  'iter.note.mortgage.rate': '默认利率已改为 2.6%',
-  'iter.note.mortgage.dark': '计算器已改深色',
-  'iter.note.profile.skill': '已加上 Python',
-  'iter.note.profile.bigger': '姓名已放大',
-  'iter.note.profile.dark': '主页已改深色',
-  'iter.note.profile.mail': '邮箱已换成演示地址',
-  'iter.note.counter.step5': '步进已改为 ±5',
-  'iter.note.counter.title': '标题已修改',
-  'iter.note.counter.dark': '已改深色',
-  'iter.note.counter.compact': '布局已收紧',
-
-  'tpl.snake.label': '贪吃蛇',
-  'tpl.snake.prompt': '做一个可以键盘控制的贪吃蛇小游戏',
-  'tpl.snake.blurb': '主示例 · 方向键可玩 · Mock 必过',
-  'tpl.snake.tag': '小游戏',
-  'tpl.ledger.label': '记账本',
-  'tpl.ledger.prompt': '做一个简易记账本，能记收支并看合计',
-  'tpl.ledger.blurb': '录入收支、看合计，本地可点',
-  'tpl.ledger.tag': '小工具',
-  'tpl.trade-shop.label': '外贸独立站',
-  'tpl.trade-shop.prompt': '做一个外贸独立站店铺页，含产品陈列和询盘表单',
-  'tpl.trade-shop.blurb': '产品陈列 + 询盘表单闭环',
-  'tpl.trade-shop.tag': '落地页',
-  'tpl.ppt.label': '生成 PPT',
-  'tpl.ppt.prompt': '生成一份产品介绍 PPT 幻灯片，可翻页演示',
-  'tpl.ppt.blurb': 'HTML 幻灯片，可翻页演示',
-  'tpl.ppt.tag': '演示',
-  'tpl.mortgage.label': '房贷计算器',
-  'tpl.mortgage.prompt': '做一个房贷月供计算器，输入金额利率年限',
-  'tpl.mortgage.blurb': '金额 / 利率 / 年限 → 月供',
-  'tpl.mortgage.tag': '小工具',
-  'tpl.profile.label': '个人主页',
-  'tpl.profile.prompt': '生成一个简洁的个人主页落地页',
-  'tpl.profile.blurb': '姓名技能一页呈现',
-  'tpl.profile.tag': '落地页',
-
-  'plan.free.name': '普通会员 Free',
-  'plan.free.perks0': '入门额度（用完可升档）',
-  'plan.free.perks1': '基础模板',
-  'plan.free.perks2': '社区支持',
-  'plan.pro.name': 'Pro',
-  'plan.pro.perks0': '真模型通道（预留）',
-  'plan.pro.perks1': '私有项目标记',
-  'plan.pro.perks2': '赛马 2 路',
-  'plan.pro.perks3': '邮件支持',
-  'plan.plus.name': 'Plus',
-  'plan.plus.perks0': '更高并发',
-  'plan.plus.perks1': '赛马 3 路',
-  'plan.plus.perks2': '优先新模型',
-  'plan.plus.perks3': '专属成功率看板',
-
-  'skill.seo.desc': '生成页补 meta / 标题结构建议（Mock）',
-  'skill.i18n.desc': '示意开关。真正的中英切换在设置里',
-  'skill.qa-gate.desc': '生成后跑基础可点击检查清单（Mock）',
-  'skill.deploy-check.desc': '上线前检查清单（Mock）',
-  'skill.inquiry-crm.desc': '外贸询盘字段增强（Mock）',
+export type IterateChip = {
+  id: string
+  label: string
+  prompt: string
 }
 
-const en: Dict = {
-  'brand.homeAria': 'Steven Atoms Demo home',
-  'topbar.manageKey': 'API Key',
-  'topbar.configKey': 'API Key',
-  'topbar.noLogin': 'Guest',
-  'topbar.noLoginAlert':
-    'No sign-in required for this Demo. Open Dashboard anytime — Mock works without an API Key.',
-  'topbar.playSnake': 'Play Snake',
-  'topbar.home': 'Home',
-  'topbar.lang': 'EN',
-  'topbar.langSwitch': '中文',
-  'topbar.badgeXmas': 'Christmas',
-  'topbar.badgeClassic': 'Classic',
-  'topbar.themeXmas': '🎄 Christmas',
-  'topbar.themeClassic': '🌑 Classic',
-
-  'landing.kicker': 'Steven Atoms Demo · no sign-in · Mock by default',
-  'landing.title1': 'Turn one idea into a',
-  'landing.title2': 'runnable product preview',
-  'landing.composerHint': 'Press Enter or Generate · Mock by default, API Key optional',
-  'landing.composerPlaceholder': 'e.g. Build a keyboard-controlled Snake game',
-  'landing.start': 'Generate',
-  'landing.openSnake': 'Open Snake now',
-  'landing.openDashboard': 'Open Dashboard',
-  'landing.galleryTitle': 'All {n} playable templates',
-  'landing.gallerySub':
-    'Snake, ledger, export shop, PPT, mortgage calculator, and profile page — click a card to generate.',
-
-  'gallery.defaultTitle': 'Templates',
-  'gallery.defaultSub': 'Pick a card — the Agent pipeline runs and returns a playable preview',
-  'gallery.featured': 'Hero demo',
-  'gallery.homeTitle': 'Start from a template',
-  'gallery.homeSub': 'Browse like a template wall — visuals and topics stay Demo-original.',
-  'gallery.resourcesTitle': 'Resources / Templates',
-  'gallery.resourcesSub': 'All clickable · Snake pinned as the hero demo',
-
-  'nav.home': 'Home',
-  'nav.studio': 'Studio',
-  'nav.projects': 'Projects',
-  'nav.resources': 'Resources',
-  'nav.skills': 'Skills',
-  'nav.schedules': 'Schedules',
-  'nav.billing': 'Billing',
-  'nav.settings': 'Settings',
-  'nav.profile': 'Profile',
-  'nav.collapse': 'Collapse sidebar',
-  'nav.expand': 'Expand sidebar',
-  'side.workspace': 'Workspace',
-  'side.building': 'Building',
-  'side.buildingEmpty': 'No builds in progress',
-  'side.buildingPct': '{pct}%',
-  'side.buildingDone': 'Ready',
-  'side.buildingFail': 'Build failed',
-  'ws.create': 'New workspace',
-  'ws.placeholder': 'e.g. Export',
-  'ws.hint': 'Switching shows only projects in this workspace',
-  'ws.defaultName': 'Steven Workspace',
-  'ws.suffix': ' Workspace',
-  'ws.delete': 'Delete',
-  'ws.deleteConfirm': 'Delete workspace “{name}”? All projects in it will be permanently deleted.',
-  'ws.deleteBlocked': 'The default workspace cannot be deleted',
-  'ws.duplicate': 'A workspace with this name already exists',
-
-  'home.greet': 'What do you want to create, {name}?',
-  'home.sub':
-    'Pick a template or open Studio to type freely. Snake is the hero demo — arrow keys to play. API Key is optional.',
-  'home.genSnake': 'Generate Snake now',
-  'home.openStudio': 'Open Studio',
-  'home.optionalKey': 'Optional: API Key',
-
-  'studio.placeholder': 'Describe an idea, e.g. Build a keyboard-controlled Snake game',
-  'studio.generate': 'Generate',
-  'studio.running': 'Running…',
-  'studio.pipeline': 'Agent pipeline',
-  'studio.preview': 'Live preview',
-  'studio.waiting': 'waiting',
-  'studio.empty':
-    'Your runnable app will appear here after generation.\nStart with Snake — the hero demo you can play with the keyboard.',
-  'studio.chatTitle': 'Iterate (Mock)',
-  'studio.chatSub': 'Preset phrases only. Open-ended asks are declined. Tap a preset below to fill in.',
-  'studio.chatEmpty': 'After a project is generated, iterate on the preview here.',
-  'studio.iteratePlaceholder': 'Type an edit instruction, or tap a preset above',
-  'studio.apply': 'Apply',
-  'studio.idleWait': 'Waiting for a prompt…',
-  'studio.queue': 'Queued…',
-  'studio.understanding': 'Understanding the request…',
-  'studio.genFail': 'Generation failed',
-  'studio.generated': 'Generated “{title}”. Use the preset phrases below for Mock edits.',
-  'studio.buildingChat': '“{title}” is building — progress shows in the left sidebar.',
-  'studio.noCredits':
-    'Not enough Credits: this build needs {need}, balance is {have}. Free must upgrade to Pro / Plus; paid plans can Mock top up.',
-  'studio.noCreditsIterate':
-    'Not enough Credits: this iterate needs {need}, balance is {have}. Free must upgrade to Pro / Plus; paid plans can Mock top up.',
-  'studio.loadFail': 'Failed to load projects',
-
-  'projects.title': 'My projects',
-  'projects.sub': 'Persisted locally (data/projects.json) · survives refresh',
-  'projects.empty': 'No projects yet. Generate Snake from Home first.',
-  'projects.delete': 'Delete project',
-  'projects.deleteConfirm': 'Delete project “{name}”? This cannot be undone.',
-
-  'skills.title': 'Skills (pluggable packs)',
-  'skills.sub':
-    'Like Agent skill packs: reusable pipeline steps (SEO, QA, inquiry fields) — not another LLM. This Demo shows toggles and copy only.',
-
-  'schedules.title': 'Schedules',
-  'schedules.sub': 'Mock table for IA only — this Demo does not run real cron jobs.',
-  'schedules.hTask': 'Task',
-  'schedules.hFreq': 'Frequency',
-  'schedules.hStatus': 'Status',
-  'schedules.r1t': 'Nightly smoke suite',
-  'schedules.r1f': 'Daily 02:00',
-  'schedules.r1s': 'Paused',
-  'schedules.r2t': 'Export inquiry digest',
-  'schedules.r2f': 'Hourly',
-  'schedules.r2s': 'Mock only',
-  'schedules.r3t': 'Credits usage report',
-  'schedules.r3f': 'Every Monday',
-  'schedules.r3s': 'Mock only',
-
-  'billing.title': 'Credits & plans',
-  'billing.sub': 'Balance {credits} credits · plan {plan}',
-  'billing.promo':
-    'No real charge: Free must upgrade to Pro / Plus for monthly Credits. Only Pro / Plus can Mock top up.',
-  'billing.current': 'Current plan',
-  'billing.switch': 'Switch to this plan',
-  'billing.upgrade': 'Upgrade (Mock free)',
-  'billing.upgradeGrant': 'Upgraded to {plan} · +{n} Credits granted (Mock)',
-  'billing.downgrade': 'Downgrade (keep balance)',
-  'billing.lowBanner': 'Low balance. Upgrade further or Mock top up below.',
-  'billing.lowBannerFree':
-    'Free quota is low. Upgrade to Pro (+2,000) or Plus (+8,000). Free cannot top up.',
-  'billing.topup': 'Mock top-up (Pro / Plus):',
-  'billing.topupLocked': 'Free cannot top up — upgrade to Pro or Plus first.',
-  'billing.topupNeedPaid': 'Top-up is Pro / Plus only. Upgrade first.',
-  'billing.topupOk': 'Mock top-up +{n} Credits',
-  'billing.usageTitle': 'Usage ledger',
-  'billing.usageSub':
-    'Attributed by workspace / project. Generate: 6 + template weight + prompt fee (cap 16). Iterate: 2 + instruction fee (cap 6).',
-  'billing.hWhen': 'When',
-  'billing.hWorkspace': 'Workspace',
-  'billing.hProject': 'Project',
-  'billing.hAction': 'Action',
-  'billing.hCredits': 'Credits',
-  'billing.empty': 'No charges yet. Generate or iterate to see entries here.',
-  'billing.action.generate': 'Generate',
-  'billing.action.iterate': 'Iterate',
-  'billing.action.topup': 'Top-up',
-  'billing.action.plan': 'Plan grant',
-  'billing.filterAll': 'All workspaces',
-  'billing.filterActive': 'Active workspace only',
-  'billing.projectCredits': '{n} credits used',
-  'projects.credits': '{n} Credits',
-
-  'settings.title': 'Settings · Theme / API Key / LLM',
-  'settings.sub':
-    'API Key stays in browser localStorage only — never Git. Generation still defaults to Mock so demos work without a key.',
-  'settings.theme': 'GUI theme',
-  'settings.themeXmas': 'Christmas (recommended)',
-  'settings.themeClassic': 'Classic Dark (Atoms)',
-  'settings.locale': 'UI language',
-  'settings.provider': 'Provider',
-  'settings.model': 'Model',
-  'settings.apiBase': 'API Base',
-  'settings.apiKey': 'API Key',
-  'settings.enableLlm': 'Enable real LLM path (Demo only stores the switch; generate stays Mock)',
-  'settings.keyStatus': 'API Key status: {status}',
-  'settings.keyNone': 'Not set',
-  'settings.resetTitle': 'Reset data',
-  'settings.resetHint': 'Checks whether this session is local or online, then clears only that board.',
-  'settings.resetHintLocal':
-    'This session is local. Reset data clears projects, extra workspaces, and billing in the local data folder, and leaves the default workspace. Theme, language, plan, and Credits stay in this browser.',
-  'settings.resetHintOnline':
-    'This session is online. Reset data clears the shared projects, extra workspaces, and billing for this site, and leaves the default workspace. Other visitors will see the empty list. Theme, language, plan, and Credits stay in this browser.',
-  'settings.reset': 'Reset data',
-  'settings.resetConfirmLocal':
-    'Clear projects, extra workspaces, and billing on this machine? The online board stays as it is. Theme, language, plan, and Credits stay.',
-  'settings.resetConfirmOnline':
-    'Clear the shared online projects, extra workspaces, and billing? Other visitors will see the empty list. Local JSON stays as it is. Theme, language, plan, and Credits stay.',
-  'settings.resetOkLocal': 'Local data reset. Projects, workspaces, and billing are empty.',
-  'settings.resetOkOnline': 'Online data reset. Projects, workspaces, and billing are empty.',
-  'settings.resetFail': 'Reset failed. Try again.',
-
-  'profile.title': 'Profile',
-  'profile.name': 'Display name',
-  'profile.plan': 'Plan',
-  'profile.credits': 'Credits',
-  'profile.note': 'No-login Demo: profile stays local and is never uploaded.',
-
-  'modal.title': 'Optional setup · API Key',
-  'modal.desc':
-    'API Key is stored in this browser only and never uploaded. You pay provider fees. This Demo defaults to Mock — no key required. Enable the toggle only if you want the reserved real-model path.',
-  'modal.close': 'Close',
-  'modal.apiKey': 'API Key',
-  'modal.apiBase': 'API Base',
-  'modal.model': 'Model',
-  'modal.enable': 'Enable real LLM path (otherwise always Mock for deliverability)',
-  'modal.cancel': 'Cancel',
-  'modal.save': 'Save locally',
-
-  'chip.dark': 'Dark theme',
-  'chip.blue': 'Atoms blue',
-  'chip.title': 'Bigger title',
-  'chip.footer': 'Add footer contact',
-  'chip.compact': 'Tighter layout',
-  'iter.unsupported': 'Only this template’s preset phrases are supported. Open-ended asks need a real model.',
-  'iter.snake.slower.label': 'Slower snake',
-  'iter.snake.slower.prompt': 'Slow the snake down',
-  'iter.snake.faster.label': 'Faster snake',
-  'iter.snake.faster.prompt': 'Speed the snake up',
-  'iter.snake.bigger.label': 'Bigger board',
-  'iter.snake.bigger.prompt': 'Make the board and cells larger',
-  'iter.snake.green.label': 'Green snake',
-  'iter.snake.green.prompt': 'Recolor the snake green',
-  'iter.ledger.usd.label': 'Show USD',
-  'iter.ledger.usd.prompt': 'Display amounts in dollars',
-  'iter.ledger.sample.label': 'Add a sample row',
-  'iter.ledger.sample.prompt': 'Add a sample lunch expense',
-  'iter.ledger.bigsum.label': 'Larger totals',
-  'iter.ledger.bigsum.prompt': 'Enlarge the summary numbers',
-  'iter.ledger.dark.label': 'Dark ledger',
-  'iter.ledger.dark.prompt': 'Switch the ledger to dark',
-  'iter.trade-shop.whatsapp.label': 'Add WhatsApp',
-  'iter.trade-shop.whatsapp.prompt': 'Add a WhatsApp inquiry link',
-  'iter.trade-shop.moq.label': 'Lower MOQ',
-  'iter.trade-shop.moq.prompt': 'Change MOQ to 50',
-  'iter.trade-shop.extra.label': 'Add a SKU',
-  'iter.trade-shop.extra.prompt': 'Add one more product card',
-  'iter.trade-shop.light.label': 'Light storefront',
-  'iter.trade-shop.light.prompt': 'Switch the shop to a light theme',
-  'iter.ppt.qa.label': 'Add Q&A',
-  'iter.ppt.qa.prompt': 'Append a Q&A slide',
-  'iter.ppt.bigtitle.label': 'Bigger title',
-  'iter.ppt.bigtitle.prompt': 'Enlarge the cover title',
-  'iter.ppt.light.label': 'Light slides',
-  'iter.ppt.light.prompt': 'Switch the deck to a light theme',
-  'iter.ppt.thanks.label': 'Chinese thanks',
-  'iter.ppt.thanks.prompt': 'Change the last line to Chinese thanks',
-  'iter.mortgage.years20.label': 'Default 20 years',
-  'iter.mortgage.years20.prompt': 'Set the default term to 20 years',
-  'iter.mortgage.total.label': 'Show total paid',
-  'iter.mortgage.total.prompt': 'Also show total repayment',
-  'iter.mortgage.rate.label': 'Rate 2.6%',
-  'iter.mortgage.rate.prompt': 'Set the default rate to 2.6%',
-  'iter.mortgage.dark.label': 'Dark calculator',
-  'iter.mortgage.dark.prompt': 'Switch the calculator to dark',
-  'iter.profile.skill.label': 'Add Python',
-  'iter.profile.skill.prompt': 'Add Python to the skill list',
-  'iter.profile.bigger.label': 'Bigger name',
-  'iter.profile.bigger.prompt': 'Enlarge the name',
-  'iter.profile.dark.label': 'Dark profile',
-  'iter.profile.dark.prompt': 'Switch the profile to dark',
-  'iter.profile.mail.label': 'Demo email',
-  'iter.profile.mail.prompt': 'Point the contact link at the demo address',
-  'iter.counter.step5.label': 'Step ±5',
-  'iter.counter.step5.prompt': 'Change the step to 5',
-  'iter.counter.title.label': 'Rename title',
-  'iter.counter.title.prompt': 'Rename the title',
-  'iter.counter.dark.label': 'Dark',
-  'iter.counter.dark.prompt': 'Switch to dark',
-  'iter.counter.compact.label': 'Compact',
-  'iter.counter.compact.prompt': 'Tighten the layout',
-  'iter.note.snake.slower': 'Snake is slower',
-  'iter.note.snake.faster': 'Snake is faster',
-  'iter.note.snake.bigger': 'Board is larger',
-  'iter.note.snake.green': 'Snake is green',
-  'iter.note.ledger.usd': 'Amounts now use dollars',
-  'iter.note.ledger.sample': 'Added a sample expense',
-  'iter.note.ledger.bigsum': 'Summary numbers are larger',
-  'iter.note.ledger.dark': 'Ledger is dark',
-  'iter.note.trade-shop.whatsapp': 'Added a WhatsApp link',
-  'iter.note.trade-shop.moq': 'MOQ is now 50',
-  'iter.note.trade-shop.extra': 'Added a SKU',
-  'iter.note.trade-shop.light': 'Storefront is light',
-  'iter.note.ppt.qa': 'Added a Q&A slide',
-  'iter.note.ppt.bigtitle': 'Cover title is larger',
-  'iter.note.ppt.light': 'Slides are light',
-  'iter.note.ppt.thanks': 'Closing line is in Chinese',
-  'iter.note.mortgage.years20': 'Default term is 20 years',
-  'iter.note.mortgage.total': 'Result will include total paid',
-  'iter.note.mortgage.rate': 'Default rate is 2.6%',
-  'iter.note.mortgage.dark': 'Calculator is dark',
-  'iter.note.profile.skill': 'Added Python',
-  'iter.note.profile.bigger': 'Name is larger',
-  'iter.note.profile.dark': 'Profile is dark',
-  'iter.note.profile.mail': 'Email now uses the demo address',
-  'iter.note.counter.step5': 'Step is now ±5',
-  'iter.note.counter.title': 'Title updated',
-  'iter.note.counter.dark': 'Switched to dark',
-  'iter.note.counter.compact': 'Layout tightened',
-
-  'tpl.snake.label': 'Snake',
-  'tpl.snake.prompt': 'Build a keyboard-controlled Snake game',
-  'tpl.snake.blurb': 'Hero demo · arrow keys · Mock-guaranteed',
-  'tpl.snake.tag': 'Game',
-  'tpl.ledger.label': 'Ledger',
-  'tpl.ledger.prompt': 'Build a simple expense ledger with totals',
-  'tpl.ledger.blurb': 'Log income/expense and see totals',
-  'tpl.ledger.tag': 'Utility',
-  'tpl.trade-shop.label': 'Export shop',
-  'tpl.trade-shop.prompt': 'Build an export shop page with products and an inquiry form',
-  'tpl.trade-shop.blurb': 'Product grid + inquiry form',
-  'tpl.trade-shop.tag': 'Landing',
-  'tpl.ppt.label': 'PPT slides',
-  'tpl.ppt.prompt': 'Generate a product intro PPT deck with page turns',
-  'tpl.ppt.blurb': 'HTML slides you can flip through',
-  'tpl.ppt.tag': 'Deck',
-  'tpl.mortgage.label': 'Mortgage calculator',
-  'tpl.mortgage.prompt': 'Build a mortgage payment calculator for amount, rate, and years',
-  'tpl.mortgage.blurb': 'Amount / rate / years → monthly payment',
-  'tpl.mortgage.tag': 'Utility',
-  'tpl.profile.label': 'Profile page',
-  'tpl.profile.prompt': 'Generate a clean personal landing page',
-  'tpl.profile.blurb': 'Name and skills on one page',
-  'tpl.profile.tag': 'Landing',
-
-  'plan.free.name': 'Free',
-  'plan.free.perks0': 'Starter Credits (upgrade when empty)',
-  'plan.free.perks1': 'Core templates',
-  'plan.free.perks2': 'Community support',
-  'plan.pro.name': 'Pro',
-  'plan.pro.perks0': 'Real-model path (reserved)',
-  'plan.pro.perks1': 'Private project flags',
-  'plan.pro.perks2': '2-way horse race',
-  'plan.pro.perks3': 'Email support',
-  'plan.plus.name': 'Plus',
-  'plan.plus.perks0': 'Higher concurrency',
-  'plan.plus.perks1': '3-way horse race',
-  'plan.plus.perks2': 'Priority new models',
-  'plan.plus.perks3': 'Success-rate board',
-
-  'skill.seo.desc': 'Suggest meta / heading structure after generate (Mock)',
-  'skill.i18n.desc': 'Mock flag. The live language switch is in Settings',
-  'skill.qa-gate.desc': 'Basic clickability checklist after generate (Mock)',
-  'skill.deploy-check.desc': 'Pre-deploy checklist (Mock)',
-  'skill.inquiry-crm.desc': 'Export inquiry field boost (Mock)',
+const ACTIONS: Record<string, string[]> = {
+  snake: ['slower', 'faster', 'bigger', 'green'],
+  ledger: ['usd', 'sample', 'bigsum', 'dark'],
+  'trade-shop': ['whatsapp', 'moq', 'extra', 'light'],
+  ppt: ['qa', 'bigtitle', 'light', 'thanks'],
+  mortgage: ['years20', 'total', 'rate', 'dark'],
+  profile: ['skill', 'bigger', 'dark', 'mail'],
+  counter: ['step5', 'title', 'dark', 'compact'],
 }
 
-const TABLES: Record<Locale, Dict> = { 'zh-CN': zh, en }
-
-type I18nValue = {
-  locale: Locale
-  t: (key: string, vars?: Record<string, string | number>) => string
-  setLocale: (locale: Locale) => void
+/** True when this action's effect is already present in html. */
+function alreadyApplied(html: string, noteId: string) {
+  switch (noteId) {
+    case 'snake.slower':
+      return /setInterval\(tick,\s*280\)/.test(html)
+    case 'snake.faster':
+      return /setInterval\(tick,\s*90\)/.test(html)
+    case 'snake.bigger':
+      return /width="560"/.test(html) && /const cell = 26;/.test(html)
+    case 'snake.green':
+      return /ctx\.fillStyle = ['"]#1faa6c['"]/.test(html)
+    case 'ledger.usd':
+      return html.includes("return '$' + n.toFixed(2);")
+    case 'ledger.sample':
+      return html.includes('mock-ledger-sample')
+    case 'ledger.bigsum':
+      return html.includes('mock-ledger-big')
+    case 'ledger.dark':
+      return html.includes('mock-ledger-dark')
+    case 'trade-shop.whatsapp':
+      return html.includes('mock-wa')
+    case 'trade-shop.moq':
+      return /MOQ 50/.test(html) && !/MOQ 200/.test(html)
+    case 'trade-shop.extra':
+      return html.includes('mock-sku')
+    case 'trade-shop.light':
+      return html.includes('mock-shop-light')
+    case 'ppt.qa':
+      return html.includes('mock-qa-slide')
+    case 'ppt.bigtitle':
+      return html.includes('mock-ppt-title')
+    case 'ppt.light':
+      return html.includes('mock-ppt-light')
+    case 'ppt.thanks':
+      return html.includes('谢谢观看 · Steven Atoms Demo')
+    case 'mortgage.years20':
+      return /id="years" type="number" value="20"/.test(html)
+    case 'mortgage.rate':
+      return /id="rate" type="number" step="0\.01" value="2\.6"/.test(html)
+    case 'mortgage.total':
+      return html.includes('mock-total')
+    case 'mortgage.dark':
+      return html.includes('mock-loan-dark')
+    case 'profile.skill':
+      return html.includes('mock-skill')
+    case 'profile.bigger':
+      return html.includes('mock-profile-h1')
+    case 'profile.dark':
+      return html.includes('mock-profile-dark')
+    case 'profile.mail':
+      return html.includes('hello@steven-atoms.demo')
+    case 'counter.step5':
+      return /n \+= 5/.test(html) && /n -= 5/.test(html)
+    case 'counter.title':
+      return html.includes('互动计数器')
+    case 'counter.dark':
+      return html.includes('mock-counter-dark')
+    case 'counter.compact':
+      return html.includes('mock-counter-compact')
+    default:
+      return false
+  }
 }
 
-const I18nContext = createContext<I18nValue | null>(null)
-
-function format(template: string, vars?: Record<string, string | number>) {
-  if (!vars) return template
-  return template.replace(/\{(\w+)\}/g, (_, key: string) => String(vars[key] ?? `{${key}}`))
+export function iterateTemplateKey(templateId?: string) {
+  if (templateId && ACTIONS[templateId]) return templateId
+  return 'counter'
 }
 
-export function I18nProvider({ children }: { children: ReactNode }) {
-  const [locale, setLocaleState] = useState<Locale>(() => loadSettings().locale || 'zh-CN')
+export function getIterateChips(
+  templateId: string | undefined,
+  t: (key: string) => string,
+): IterateChip[] {
+  const key = iterateTemplateKey(templateId)
+  return ACTIONS[key].map((id) => ({
+    id,
+    label: t(`iter.${key}.${id}.label`),
+    prompt: t(`iter.${key}.${id}.prompt`),
+  }))
+}
 
-  useEffect(() => {
-    const sync = () => setLocaleState(loadSettings().locale || 'zh-CN')
-    window.addEventListener('steven-atoms-settings', sync)
-    return () => window.removeEventListener('steven-atoms-settings', sync)
-  }, [])
+/** Netlify / git may serve templates with CRLF; normalize before matching. */
+function normalizeHtml(html: string) {
+  return String(html || '').replace(/\r\n/g, '\n').replace(/\r/g, '\n')
+}
 
-  useEffect(() => {
-    document.documentElement.lang = locale === 'zh-CN' ? 'zh-CN' : 'en'
-  }, [locale])
+function injectBeforeBodyEnd(html: string, marker: string, snippet: string) {
+  if (html.includes(marker)) return html
+  if (!/<\/body>/i.test(html)) return `${html}\n${snippet}`
+  return html.replace(/<\/body>/i, `${snippet}</body>`)
+}
 
-  const value = useMemo<I18nValue>(() => {
-    const table = TABLES[locale] || zh
-    return {
-      locale,
-      t: (key, vars) => format(table[key] || TABLES.en[key] || key, vars),
-      setLocale: (next) => {
-        const settings = loadSettings()
-        saveSettings({ ...settings, locale: next })
-        setLocaleState(next)
-      },
+function applyAction(html: string, templateId: string, action: string): string | null {
+  const key = iterateTemplateKey(templateId)
+  if (!ACTIONS[key].includes(action)) return null
+  let next = normalizeHtml(html)
+
+  if (key === 'snake' && action === 'slower') {
+    return next.replace(/setInterval\(tick,\s*\d+\)/, 'setInterval(tick, 280)')
+  }
+  if (key === 'snake' && action === 'faster') {
+    return next.replace(/setInterval\(tick,\s*\d+\)/, 'setInterval(tick, 90)')
+  }
+  if (key === 'snake' && action === 'bigger') {
+    next = next.replace(/width="420"/, 'width="560"').replace(/height="420"/, 'height="560"')
+    next = next.replace(/const cell = 20;/, 'const cell = 26;')
+    return next
+  }
+  if (key === 'snake' && action === 'green') {
+    const painted = next.replace(
+      /ctx\.fillStyle = ['"]#4267ff['"];(\n\s*snake\.forEach)/,
+      "ctx.fillStyle = '#1faa6c';$1",
+    )
+    if (painted !== next) return painted
+    return next.replace(/ctx\.fillStyle = ['"]#4267ff['"];/, "ctx.fillStyle = '#1faa6c';")
+  }
+
+  if (key === 'ledger' && action === 'usd') {
+    // Use a replacer fn — string replacements treat $' / $& as special.
+    return next.replace(/return ['"]¥['"] \+ n\.toFixed\(2\);/, () => "return '$' + n.toFixed(2);")
+  }
+  if (key === 'ledger' && action === 'sample') {
+    if (next.includes('mock-ledger-sample')) return next
+    return next.replace(
+      /render\(\);\n(\s*)<\/script>/,
+      "items.unshift({ type: 'expense', note: '午餐', amount: 36 }); // mock-ledger-sample\n$1render();\n$1</script>",
+    )
+  }
+  if (key === 'ledger' && action === 'bigsum') {
+    return injectBeforeBodyEnd(
+      next,
+      'mock-ledger-big',
+      '<style>.summary b{font-size:22px!important}</style><!-- mock-ledger-big -->',
+    )
+  }
+  if (key === 'ledger' && action === 'dark') {
+    return injectBeforeBodyEnd(
+      next,
+      'mock-ledger-dark',
+      '<style>body{background:#12141c!important;color:#f2f2f2!important}.card{background:#1c2030!important;color:#f2f2f2!important;border-color:#333!important}.summary div{background:#12141c!important}input,select{background:#111!important;color:#fff!important}</style><!-- mock-ledger-dark -->',
+    )
+  }
+
+  if (key === 'trade-shop' && action === 'whatsapp') {
+    return injectBeforeBodyEnd(
+      next,
+      'mock-wa',
+      '<a class="mock-wa" href="https://wa.me/8613800138000" style="display:block;max-width:960px;margin:0 auto 24px;text-align:center;color:#25d366;font-weight:700">WhatsApp 询盘</a><!-- mock-wa -->',
+    )
+  }
+  if (key === 'trade-shop' && action === 'moq') {
+    return next.replace(/MOQ 200/g, 'MOQ 50')
+  }
+  if (key === 'trade-shop' && action === 'extra') {
+    if (next.includes('mock-sku')) return next
+    return next.replace(
+      '</section>',
+      '<article class="card mock-sku"><h3>Cable Assembly</h3><p>UL listed · MOQ 100</p><div class="price">FOB $1.15 / pc</div></article></section>',
+    )
+  }
+  if (key === 'trade-shop' && action === 'light') {
+    return injectBeforeBodyEnd(
+      next,
+      'mock-shop-light',
+      '<style>body{background:#f4f6fb!important;color:#12141c!important}.lead,.card p{color:#445!important}.card{background:#fff!important;border-color:#e4e7f0!important}.tag{color:#3451d1!important}</style><!-- mock-shop-light -->',
+    )
+  }
+
+  if (key === 'ppt' && action === 'qa') {
+    if (next.includes('mock-qa-slide')) return next
+    return next.replace(
+      /let i = 0;/,
+      "slides.push({ html: '<h2>Q&A</h2><p class=\"mock-qa-slide\">欢迎提问，可现场翻到本页。</p>' });\n    let i = 0;",
+    )
+  }
+  if (key === 'ppt' && action === 'bigtitle') {
+    return injectBeforeBodyEnd(
+      next,
+      'mock-ppt-title',
+      '<style>.slide h1{font-size:48px!important}</style><!-- mock-ppt-title -->',
+    )
+  }
+  if (key === 'ppt' && action === 'light') {
+    return injectBeforeBodyEnd(
+      next,
+      'mock-ppt-light',
+      '<style>body{background:#eef1f6!important;color:#12141c!important}.slide{background:#fff!important;color:#12141c!important;border-color:#e4e7f0!important}.slide p,.slide li,.nav span,.note{color:#445!important}</style><!-- mock-ppt-light -->',
+    )
+  }
+  if (key === 'ppt' && action === 'thanks') {
+    return next.replace(/Thanks — Steven Atoms Demo/g, '谢谢观看 · Steven Atoms Demo')
+  }
+
+  if (key === 'mortgage' && action === 'years20') {
+    return next.replace(
+      /id="years" type="number" value="30"/,
+      'id="years" type="number" value="20"',
+    )
+  }
+  if (key === 'mortgage' && action === 'rate') {
+    return next.replace(
+      /id="rate" type="number" step="0\.01" value="3\.1"/,
+      'id="rate" type="number" step="0.01" value="2.6"',
+    )
+  }
+  if (key === 'mortgage' && action === 'total') {
+    if (next.includes('mock-total')) return next
+    return next.replace(
+      /document\.getElementById\('out'\)\.textContent = '每月还款约 ¥' \+ m\.toFixed\(2\);/,
+      "document.getElementById('out').textContent = '每月还款约 ¥' + m.toFixed(2) + ' · 总还款约 ¥' + (m * n).toFixed(0); // mock-total",
+    )
+  }
+  if (key === 'mortgage' && action === 'dark') {
+    return injectBeforeBodyEnd(
+      next,
+      'mock-loan-dark',
+      '<style>body{background:#12141c!important}.card{background:#1c2030!important;color:#f2f2f2!important;border-color:#333!important}label{color:#aaa!important}input{background:#111!important;color:#fff!important;border-color:#444!important}</style><!-- mock-loan-dark -->',
+    )
+  }
+
+  if (key === 'profile' && action === 'skill') {
+    if (next.includes('mock-skill')) return next
+    if (next.includes('class="skills"')) {
+      return next.replace(
+        /(<div class="skills">[\s\S]*?)(<\/div>)/,
+        '$1<span class="mock-skill">Python</span>$2',
+      )
     }
-  }, [locale])
+    return next.replace(
+      /<\/div>\n(\s*)<a class="cta"/,
+      '</div>\n$1<span class="mock-skill">Python</span>\n$1<a class="cta"',
+    )
+  }
+  if (key === 'profile' && action === 'bigger') {
+    return injectBeforeBodyEnd(
+      next,
+      'mock-profile-h1',
+      '<style>h1{font-size:56px!important}</style><!-- mock-profile-h1 -->',
+    )
+  }
+  if (key === 'profile' && action === 'dark') {
+    return injectBeforeBodyEnd(
+      next,
+      'mock-profile-dark',
+      '<style>body{background:#12141c!important;color:#f4f6fb!important}.role{color:#b7c0d4!important}.skills span{background:#1c2030!important;color:#f4f6fb!important;border-color:#333!important}.tag{background:rgba(66,103,255,.2)!important;color:#c9d4ff!important}</style><!-- mock-profile-dark -->',
+    )
+  }
+  if (key === 'profile' && action === 'mail') {
+    return next
+      .replace(/>联系我<\/a>/, '>hello@steven-atoms.demo</a>')
+      .replace(
+        /已收到，演示环境不会真发邮件。/,
+        '已记下 hello@steven-atoms.demo，演示环境不会真发邮件。',
+      )
+  }
 
-  return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>
+  if (key === 'counter' && action === 'step5') {
+    return next.replace(/n \+= 1/g, 'n += 5').replace(/n -= 1/g, 'n -= 5')
+  }
+  if (key === 'counter' && action === 'title') {
+    return next.replace(/Generated Mini App/g, '互动计数器')
+  }
+  if (key === 'counter' && action === 'dark') {
+    return injectBeforeBodyEnd(
+      next,
+      'mock-counter-dark',
+      '<style>body{background:#12141c!important}.card{background:#1c2030!important;color:#f2f2f2!important;border-color:#333!important}</style><!-- mock-counter-dark -->',
+    )
+  }
+  if (key === 'counter' && action === 'compact') {
+    return injectBeforeBodyEnd(
+      next,
+      'mock-counter-compact',
+      '<style>.card{padding:14px!important}.count{font-size:36px!important;margin-bottom:8px!important}</style><!-- mock-counter-compact -->',
+    )
+  }
+
+  return null
 }
 
-export function useI18n() {
-  const ctx = useContext(I18nContext)
-  if (!ctx) throw new Error('useI18n must be used within I18nProvider')
-  return ctx
+export function applyMockIterate(
+  html: string,
+  instruction: string,
+  templateId?: string,
+  actionId?: string,
+): { ok: true; html: string; noteId: string } | { ok: false; reasonKey: 'unsupported' } {
+  const key = iterateTemplateKey(templateId)
+  const action = actionId && ACTIONS[key].includes(actionId) ? actionId : matchAction(key, instruction)
+  if (!action) return { ok: false, reasonKey: 'unsupported' }
+  const before = normalizeHtml(html)
+  const noteId = `${key}.${action}`
+  if (alreadyApplied(before, noteId)) {
+    return { ok: true, html: before, noteId }
+  }
+  const next = applyAction(before, key, action)
+  if (next == null || next === before) return { ok: false, reasonKey: 'unsupported' }
+  return { ok: true, html: next, noteId }
 }
+
+function matchAction(templateId: string, instruction: string) {
+  const text = instruction.trim().toLowerCase()
+  const rules: Record<string, Array<[string, RegExp]>> = {
+    snake: [
+      ['slower', /慢|slower|slow/],
+      ['faster', /快|faster|fast/],
+      ['bigger', /大|棋盘|bigger|board/],
+      ['green', /绿|green/],
+    ],
+    ledger: [
+      ['usd', /美元|usd|\$|dollar/],
+      ['sample', /示例|sample|午餐/],
+      ['bigsum', /汇总|大号|summary/],
+      ['dark', /深色|dark/],
+    ],
+    'trade-shop': [
+      ['whatsapp', /whatsapp|微信/],
+      ['moq', /起订|moq/],
+      ['extra', /sku|产品|product/],
+      ['light', /浅色|light/],
+    ],
+    ppt: [
+      ['qa', /问答|q&a|qa/],
+      ['bigtitle', /标题|title/],
+      ['light', /浅色|light/],
+      ['thanks', /谢谢|thanks/],
+    ],
+    mortgage: [
+      ['years20', /20|年限|years/],
+      ['total', /总额|total/],
+      ['rate', /利率|2\.6|rate/],
+      ['dark', /深色|dark/],
+    ],
+    profile: [
+      ['skill', /技能|python|skill/],
+      ['bigger', /名字|更大|bigger|name/],
+      ['dark', /深色|dark/],
+      ['mail', /邮箱|mail/],
+    ],
+    counter: [
+      ['step5', /步进|\+5|step/],
+      ['title', /标题|title/],
+      ['dark', /深色|dark/],
+      ['compact', /紧凑|compact/],
+    ],
+  }
+  const hit = (rules[templateId] || []).find(([, re]) => re.test(text))
+  return hit ? hit[0] : null
+}
+
+export const ITERATE_ACTIONS = ACTIONS

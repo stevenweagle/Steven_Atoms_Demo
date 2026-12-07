@@ -34,6 +34,22 @@ export function clientBuildView(project: Project, now = Date.now()): Project {
     return { ...s, status: 'pending' as const }
   })
 
+  const hasAppHtml =
+    typeof project.html === 'string' &&
+    project.html.length > 0 &&
+    !project.html.includes('Agents are building')
+
+  // When the mock clock is done and preview already has real HTML, mark ready
+  // so iterate / chat are not blocked waiting on a lagging Blobs read.
+  if (finishedClock && hasAppHtml) {
+    return {
+      ...project,
+      status: 'ready',
+      progress: 100,
+      stages: stages.map((s) => ({ ...s, status: 'done' as const })),
+    }
+  }
+
   return {
     ...project,
     status: 'building',

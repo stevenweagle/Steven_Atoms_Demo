@@ -258,11 +258,19 @@ export async function handleApi({ method, pathname, query, body }) {
     const id = decodeURIComponent(detail[1])
     const existing = (await listProjects()).find((p) => p.id === id)
     if (!existing) return { status: 404, data: { error: 'not_found' } }
+    const html = typeof body.html === 'string' ? body.html : existing.html
     let project = await saveProject({
       ...existing,
-      html: typeof body.html === 'string' ? body.html : existing.html,
+      html,
       prompt: typeof body.prompt === 'string' ? body.prompt : existing.prompt,
       workspace_id: typeof body.workspaceId === 'string' ? body.workspaceId : existing.workspace_id,
+      template_id:
+        typeof body.templateId === 'string' && body.templateId
+          ? body.templateId
+          : existing.template_id,
+      // Iterate always lands on a finished preview.
+      status: body.charge === 'iterate' ? 'ready' : existing.status,
+      progress: body.charge === 'iterate' ? 100 : existing.progress,
       updated_at: new Date().toISOString(),
     })
     let charge = null
@@ -274,7 +282,8 @@ export async function handleApi({ method, pathname, query, body }) {
         project,
         note: String(body.instruction || '').trim().slice(0, 80),
       })
-      project = result.project
+      // Prefer the HTML the client just sent; avoid eventual-consistency stale reads.
+      project = { ...result.project, html, status: 'ready', progress: 100 }
       charge = { credits: result.credits, entry: result.entry, action: 'iterate' }
     }
     return { status: 200, data: { project, charge } }
