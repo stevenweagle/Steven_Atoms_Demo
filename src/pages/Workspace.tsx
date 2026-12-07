@@ -50,10 +50,19 @@ function maskKey(key: string, noneLabel: string) {
   return `${key.slice(0, 3)}••••${key.slice(-4)}`
 }
 
+/** Stable iframe key from HTML body so progress polling does not white-flash remounts. */
+function previewDocKey(html: string) {
+  let hash = 0
+  const step = Math.max(1, (html.length / 48) | 0)
+  for (let i = 0; i < html.length; i += step) hash = (hash * 33 + html.charCodeAt(i)) | 0
+  return `${html.length}:${hash}`
+}
+
 export function Workspace() {
   const { t, locale, setLocale } = useI18n()
   const [searchParams, setSearchParams] = useSearchParams()
   const bootstrapped = useRef(false)
+  const [boardReady, setBoardReady] = useState(false)
   const [nav, setNav] = useState<NavId>('home')
   const [collapsed, setCollapsed] = useState(false)
   const workspaceOpen = true
@@ -148,15 +157,40 @@ export function Workspace() {
     saveSettings(next)
   }
 
+  function mergeProjectLists(remote: Project[], local: Project[]) {
+    const byId = new Map(remote.map((p) => [p.id, p]))
+    // Keep in-flight local builds that Blobs has not echoed yet (landing → generate race).
+    for (const p of local) {
+      if ((p.status || 'ready') !== 'building') continue
+      const remoteHit = byId.get(p.id)
+      if (!remoteHit) {
+        byId.set(p.id, p)
+        continue
+      }
+      if ((remoteHit.status || 'ready') === 'building') {
+        const localTs = Date.parse(p.updated_at || p.created_at || '') || 0
+        const remoteTs = Date.parse(remoteHit.updated_at || remoteHit.created_at || '') || 0
+        if (localTs >= remoteTs) byId.set(p.id, { ...remoteHit, ...p, html: p.html || remoteHit.html })
+      }
+    }
+    return Array.from(byId.values()).sort((a, b) =>
+      String(b.created_at).localeCompare(String(a.created_at)),
+    )
+  }
+
   async function refresh(workspaceId = activeWorkspaceIdRef.current) {
     const { projects: list } = await api.listProjects()
-    setProjects(list)
-    const owned = list.filter((p) => (p.workspace_id || DEFAULT_WORKSPACE_ID) === workspaceId)
-    setActiveId((prev) => {
-      if (prev && owned.some((p) => p.id === prev)) return prev
-      return null
+    let merged: Project[] = list
+    setProjects((prev) => {
+      merged = mergeProjectLists(list, prev)
+      return merged
     })
-    return list
+    const owned = merged.filter((p) => (p.workspace_id || DEFAULT_WORKSPACE_ID) === workspaceId)
+    setActiveId((prev) => {
+      if (prev && (owned.some((p) => p.id === prev) || merged.some((p) => p.id === prev))) return prev
+      return prev
+    })
+    return merged
   }
 
   async function refreshWorkspaces() {
@@ -199,6 +233,8 @@ export function Workspace() {
         await refreshBilling('all')
       } catch {
         setError(t('studio.loadFail'))
+      } finally {
+        setBoardReady(true)
       }
     })()
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -592,17 +628,19 @@ export function Workspace() {
 
   useEffect(() => {
     if (bootstrapped.current) return
+    if (!boardReady) return
     const exampleId = searchParams.get('example') || undefined
     const promptParam = searchParams.get('prompt') || undefined
     if (!exampleId && !promptParam) return
-    bootstrapped.current = true
     const fromCatalog = exampleId ? getTemplate(exampleId, t) : undefined
-    const text = promptParam || fromCatalog?.prompt || ''
+    const text = (promptParam || fromCatalog?.prompt || '').trim()
     if (!text) return
+    bootstrapped.current = true
+    setNav('studio')
     setSearchParams({}, { replace: true })
     void runGenerate(text, exampleId || fromCatalog?.id)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchParams, t])
+  }, [searchParams, t, boardReady])
 
   function workspaceBaseName(name: string) {
     return name
@@ -984,7 +1022,8 @@ export function Workspace() {
                 </div>
                 {active?.html ? (
                   <iframe
-                    key={`${active.id}:${active.updated_at}:${active.html.length}:${active.html.includes('#1faa6c') ? 'g' : 'b'}`}
+                    // Remount only when document bytes change — not on progress ticks.
+                    key={`${active.id}:${previewDocKey(active.html)}`}
                     className="preview-frame"
                     title={active.title}
                     sandbox="allow-scripts"
