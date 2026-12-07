@@ -7,6 +7,7 @@ import { applyMockIterate, getIterateChips } from '../lib/mockIterate'
 import { findTemplateMeta, getTemplate, getTemplates } from '../lib/templatesCatalog'
 import { useI18n } from '../lib/i18n'
 import { DEFAULT_WORKSPACE_ID } from '../lib/workspaceStore'
+import { clientBuildView } from '../lib/buildProgress'
 import { guessTemplateId, quoteGenerateCredits, quoteIterateCredits } from '../lib/creditTariff'
 import { LLM_PROVIDERS, matchProvider } from '../lib/llmProviders'
 import {
@@ -255,7 +256,30 @@ export function Workspace() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [nav, billingScope, activeWorkspaceId])
 
-  // Poll build status every 1s while the active workspace has in-flight jobs.
+  // Advance mock stages from created_at locally. Do not wait on Blobs polls alone.
+  useEffect(() => {
+    if (!hasBuilding) return
+    const tick = () => {
+      setProjects((prev) => {
+        let changed = false
+        const next = prev.map((p) => {
+          if ((p.status || 'ready') !== 'building') return p
+          const view = clientBuildView(p)
+          const before = (p.stages || []).map((s) => s.status).join(',')
+          const after = (view.stages || []).map((s) => s.status).join(',')
+          if (view.progress !== p.progress || before !== after) changed = true
+          return view
+        })
+        return changed ? next : prev
+      })
+    }
+    tick()
+    const timer = window.setInterval(tick, 250)
+    return () => window.clearInterval(timer)
+  }, [hasBuilding])
+
+  // Poll server for the ready HTML / final status. Merge so a lagging Blobs read
+  // cannot wipe a project that generate() already put into local state.
   useEffect(() => {
     if (!hasBuilding) return
 
@@ -275,10 +299,19 @@ export function Workspace() {
             settleReadyProject(next)
           }
         }
-        projectsRef.current = list
-        setProjects(list)
+        setProjects((local) => {
+          const byId = new Map(list.map((p) => [p.id, p]))
+          for (const p of local) {
+            if ((p.status || 'ready') === 'building' && !byId.has(p.id)) {
+              byId.set(p.id, p)
+            }
+          }
+          return Array.from(byId.values()).sort((a, b) =>
+            String(b.created_at).localeCompare(String(a.created_at)),
+          )
+        })
       } catch {
-        /* keep last known list; next tick retries */
+        /* keep last known list; local tick still advances stages */
       }
     }
 
