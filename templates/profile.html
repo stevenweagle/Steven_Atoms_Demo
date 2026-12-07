@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>个人主页</title>
+  <style>
+    body { margin: 0; font-family: system-ui, sans-serif; background: linear-gradient(180deg, #fff, #f6f6f6); color: #0d0d0d; }
+    .hero { max-width: 720px; margin: 0 auto; padding: 56px 24px; }
+    .tag { display: inline-block; padding: 4px 10px; border-radius: 999px; background: rgba(66,103,255,.1); color: #425ce1; font-size: 12px; font-weight: 600; }
+    h1 { font-size: 40px; letter-spacing: -0.03em; margin: 14px 0 8px; }
+    .role { color: #767676; margin-bottom: 18px; }
+    .skills { display: flex; flex-wrap: wrap; gap: 8px; }
+    .skills span { border: 1px solid #d1d1d1; border-radius: 999px; padding: 6px 12px; font-size: 13px; background: #fff; }
+    a.cta { display: inline-block; margin-top: 22px; background: #4267ff; color: #fff; text-decoration: none; padding: 10px 16px; border-radius: 999px; font-weight: 650; }
+  </style>
+</head>
+<body>
+  <div class="hero">
+    <div class="tag">Steven Atoms Demo · Generated</div>
+    <h1>Alex Chen</h1>
+    <div class="role">全栈工程师 · 用 AI 把想法做成可运行产品</div>
+    <div class="skills">
+      <span>React</span><span>TypeScript</span><span>Agent UX</span><span>Quality Gates</span>
+    </div>
+    <a class="cta" id="contact" href="#contact">联系我</a>
+    <p class="role" id="sent" hidden>已收到，演示环境不会真发邮件。</p>
+  </div>
+  <script>
+    document.getElementById('contact').onclick = (e) => {
+      e.preventDefault();
+      const sent = document.getElementById('sent');
+      sent.hidden = false;
+    };
+  </script>
+</body>
+</html>

@@ -1,0 +1,109 @@
+/* Local fonts — offline, no Google Fonts CDN */
+@font-face {
+  font-family: 'IBM Plex Sans';
+  src: url('/fonts/IBMPlexSans-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'IBM Plex Sans';
+  src: url('/fonts/IBMPlexSans-Medium.woff2') format('woff2');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'IBM Plex Sans';
+  src: url('/fonts/IBMPlexSans-SemiBold.woff2') format('woff2');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'IBM Plex Sans';
+  src: url('/fonts/IBMPlexSans-Bold.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Atoms-like dark shell: near-black canvas, white type, blue spark */
+:root {
+  --atoms-blue: #4267ff;
+  --atoms-blue-deep: #5b7cff;
+  --atoms-violet: #8b7cff;
+
+  --bg: #07080c;
+  --bg-elevated: #0e1016;
+  --bg-panel: #12141c;
+  --bg-soft: #181b25;
+  --line: rgba(255, 255, 255, 0.08);
+  --line-strong: rgba(255, 255, 255, 0.14);
+
+  --text: #ffffff;
+  --text-secondary: rgba(255, 255, 255, 0.72);
+  --text-muted: rgba(255, 255, 255, 0.48);
+  --text-faint: rgba(255, 255, 255, 0.32);
+
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
+  --radius-pill: 9999px;
+
+  --shadow-glow: 0 0 80px rgba(66, 103, 255, 0.18);
+  --shadow-card: 0 16px 40px rgba(0, 0, 0, 0.35);
+
+  --font: 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
+  --header-h: 64px;
+  --page-max: 1120px;
+  --sidebar-w: 280px;
+  --cover-ratio: 16 / 10;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  /* Avoid ~15px layout jump when scrollbar appears/disappears across locales */
+  scrollbar-gutter: stable;
+  overflow-x: clip;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  min-height: 100%;
+}
+
+body {
+  font-family: var(--font);
+  color: var(--text);
+  background:
+    radial-gradient(1200px 600px at 70% -10%, rgba(66, 103, 255, 0.22), transparent 55%),
+    radial-gradient(900px 500px at 10% 20%, rgba(139, 124, 255, 0.12), transparent 50%),
+    var(--bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+input,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+a {
+  color: var(--atoms-blue-deep);
+  text-decoration: none;
+}
+
+a:hover {
+  color: #9db0ff;
+}
+
+::selection {
+  background: rgba(66, 103, 255, 0.35);
+}

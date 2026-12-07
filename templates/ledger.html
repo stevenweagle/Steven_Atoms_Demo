@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>简易记账本</title>
+  <style>
+    body { margin: 0; font-family: system-ui, sans-serif; background: #f4f6fb; color: #0d0d0d; }
+    .wrap { max-width: 520px; margin: 24px auto; padding: 0 16px 32px; }
+    h1 { font-size: 20px; margin: 0 0 6px; }
+    .sub { color: #767676; font-size: 13px; margin-bottom: 16px; }
+    .card { background: #fff; border: 1px solid #dfe3ee; border-radius: 16px; padding: 16px; box-shadow: 0 8px 24px rgba(13,13,13,.05); }
+    .summary { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+    .summary div { background: #f7f8fc; border-radius: 12px; padding: 10px; text-align: center; }
+    .summary b { display: block; font-size: 16px; color: #4267ff; margin-top: 4px; }
+    .summary span { font-size: 11px; color: #767676; }
+    .row { display: grid; grid-template-columns: 88px 1fr 88px auto; gap: 8px; margin-bottom: 10px; }
+    select, input, button { border-radius: 10px; border: 1px solid #d1d1d1; padding: 9px 10px; font: inherit; }
+    button { background: #4267ff; color: #fff; border: 0; font-weight: 650; cursor: pointer; }
+    ul { list-style: none; margin: 14px 0 0; padding: 0; }
+    li { display: flex; justify-content: space-between; gap: 8px; padding: 10px 0; border-top: 1px solid #eef0f5; font-size: 13px; }
+    .income { color: #1a9d4a; }
+    .expense { color: #d64545; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>简易记账本</h1>
+    <div class="sub">Mock 生成 · 本地会话内可记一笔并看汇总</div>
+    <div class="card">
+      <div class="summary">
+        <div><span>收入</span><b id="income">0</b></div>
+        <div><span>支出</span><b id="expense">0</b></div>
+        <div><span>结余</span><b id="balance">0</b></div>
+      </div>
+      <div class="row">
+        <select id="type"><option value="expense">支出</option><option value="income">收入</option></select>
+        <input id="note" placeholder="备注，如午餐 / 客户回款" />
+        <input id="amount" type="number" placeholder="金额" value="36" />
+        <button id="add">记账</button>
+      </div>
+      <ul id="list"></ul>
+    </div>
+  </div>
+  <script>
+    const items = [];
+    const list = document.getElementById('list');
+    function money(n) { return '¥' + n.toFixed(2); }
+    function render() {
+      let income = 0, expense = 0;
+      list.innerHTML = '';
+      items.forEach((it) => {
+        if (it.type === 'income') income += it.amount; else expense += it.amount;
+        const li = document.createElement('li');
+        li.innerHTML = '<span>' + it.note + '</span><strong class="' + it.type + '">' +
+          (it.type === 'income' ? '+' : '-') + money(it.amount) + '</strong>';
+        list.appendChild(li);
+      });
+      document.getElementById('income').textContent = money(income);
+      document.getElementById('expense').textContent = money(expense);
+      document.getElementById('balance').textContent = money(income - expense);
+    }
+    document.getElementById('add').onclick = () => {
+      const amount = Number(document.getElementById('amount').value);
+      const note = document.getElementById('note').value.trim() || '未命名';
+      const type = document.getElementById('type').value;
+      if (!amount || amount <= 0) return alert('请输入有效金额');
+      items.unshift({ type, note, amount });
+      render();
+    };
+    render();
+  </script>
+</body>
+</html>

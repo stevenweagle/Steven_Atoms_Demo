@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>互动小工具</title>
+  <style>
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; font-family: system-ui, sans-serif; background: #f6f6f6; color: #0d0d0d; }
+    .card { width: min(360px, 92vw); background: #fff; border: 1px solid #d1d1d1; border-radius: 16px; padding: 24px; text-align: center; box-shadow: 0 8px 24px rgba(13,13,13,.05); }
+    h1 { font-size: 18px; margin: 0 0 8px; }
+    p { color: #767676; font-size: 13px; margin: 0 0 18px; }
+    .count { font-size: 48px; font-weight: 700; color: #4267ff; margin-bottom: 16px; }
+    button { border: 0; border-radius: 999px; padding: 10px 16px; margin: 0 4px; cursor: pointer; font-weight: 650; }
+    .pri { background: #4267ff; color: #fff; }
+    .sec { background: #fff; border: 1px solid #d1d1d1 !important; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Generated Mini App</h1>
+    <p>这是 Mock 智能体流水线生成的可交互占位应用</p>
+    <div class="count" id="n">0</div>
+    <button class="sec" id="minus">-1</button>
+    <button class="pri" id="plus">+1</button>
+  </div>
+  <script>
+    let n = 0;
+    const el = document.getElementById('n');
+    document.getElementById('plus').onclick = () => { n += 1; el.textContent = n; };
+    document.getElementById('minus').onclick = () => { n -= 1; el.textContent = n; };
+  </script>
+</body>
+</html>

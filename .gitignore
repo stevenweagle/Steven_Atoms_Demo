@@ -1,0 +1,17 @@
+node_modules
+dist
+.DS_Store
+.env
+.env.*
+!.env.example
+.netlify
+# Live local board. Seeds live in data/defaults/ and are copied on first run.
+data/projects.json
+data/workspaces.json
+data/billing.json
+*.local
+.vscode/*
+!.vscode/extensions.json
+
+# Private engineering notes (SPEC / setup / status). Reviewers use root README.md.
+docs/

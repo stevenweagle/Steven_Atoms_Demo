@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>房贷月供计算器</title>
+  <style>
+    body { margin: 0; font-family: system-ui, sans-serif; background: #f6f6f6; color: #0d0d0d; }
+    .card { max-width: 420px; margin: 32px auto; background: #fff; border: 1px solid #d1d1d1; border-radius: 16px; padding: 20px; box-shadow: 0 8px 24px rgba(13,13,13,.05); }
+    h1 { font-size: 18px; margin: 0 0 14px; }
+    label { display: block; font-size: 12px; color: #767676; margin: 10px 0 6px; }
+    input { width: 100%; box-sizing: border-box; border: 1px solid #d1d1d1; border-radius: 10px; padding: 10px 12px; background: #f6f6f6; }
+    button { margin-top: 14px; width: 100%; border: 0; border-radius: 999px; padding: 11px; background: #4267ff; color: #fff; font-weight: 650; cursor: pointer; }
+    .out { margin-top: 14px; padding: 12px; border-radius: 12px; background: rgba(66,103,255,.08); color: #425ce1; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>房贷月供计算器</h1>
+    <label>贷款金额（元）</label>
+    <input id="principal" type="number" value="1000000" />
+    <label>年利率（%）</label>
+    <input id="rate" type="number" step="0.01" value="3.1" />
+    <label>年限</label>
+    <input id="years" type="number" value="30" />
+    <button id="go">计算月供</button>
+    <div class="out" id="out">月供将显示在这里</div>
+  </div>
+  <script>
+    document.getElementById('go').onclick = () => {
+      const P = Number(document.getElementById('principal').value);
+      const annual = Number(document.getElementById('rate').value) / 100;
+      const n = Number(document.getElementById('years').value) * 12;
+      const r = annual / 12;
+      const m = r === 0 ? P / n : P * r * Math.pow(1 + r, n) / (Math.pow(1 + r, n) - 1);
+      document.getElementById('out').textContent = '每月还款约 ¥' + m.toFixed(2);
+    };
+  </script>
+</body>
+</html>
