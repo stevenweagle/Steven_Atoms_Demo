@@ -1,3 +1,4 @@
+import { connectLambda } from '@netlify/blobs'
 import { handleApi } from '../../server/blob-repo.mjs'
 
 function pathnameOf(value) {
@@ -65,6 +66,9 @@ export async function handler(event) {
   }
 
   try {
+    // Functions v1 (export handler) does not auto-inject Blobs credentials.
+    // connectLambda loads siteID/token from the Lambda event before getStore.
+    connectLambda(event)
     process.env.STEVEN_ATOMS_STORAGE = 'online'
     const result = await handleApi({
       method: event.httpMethod,
