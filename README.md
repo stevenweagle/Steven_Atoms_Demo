@@ -11,9 +11,7 @@
 
 ## 线上地址
 
-部署完成并冒烟通过后，把站点地址填在这里：
-
-https://<site-name>.netlify.app
+https://steven-atoms-demo.netlify.app/
 
 ---
 
@@ -374,7 +372,7 @@ Netlify：
 
 1. [https://app.netlify.com](https://app.netlify.com) → **Add new site** → **Import an existing project** → 选这个 GitHub 仓库。  
 2. 构建设置不用改，以仓库 `netlify.toml` 为准：`npm run build`，发布目录 `dist`，函数目录 `netlify/functions`，Node 22。  
-3. 部署完成后打开站点 URL，并把地址写回文首「线上地址」。Blobs 随站点自动可用，不用另建数据库。  
+3. 站点地址：https://steven-atoms-demo.netlify.app/ 。Blobs 随站点自动可用，不用另建数据库。  
 4. 冒烟：打开 `/dashboard`，状态应为 `online` → 生成贪吃蛇 → 流水线走完 → 预览能玩 → 再点开另一个模板确认能操作 → 刷新后项目还在 → 账单有扣费。可选试 Free 升 Pro、Pro Mock 充值，以及设置里的 Reset data（只会清这个站点的 Blobs）。
 
 本地仍用 `npm run dev`。不要用生产站点调试文件存储；线上读写都在 Blobs。
